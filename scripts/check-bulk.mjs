@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile}from'node:fs/promises';
+import {parseCSV,prepareSheet,value,put,complete,exportCSV,fillQuestions,safeGenerated}from'../public/csv.js';
+const meta=['Page id','URL','Target KW','Target Query','SEO Title','SEO Description'];
+const original=['001','https://example.com/paris','private tours in Paris','Guide for a family','Paris, "private" tours','Line one\nLine two — café'];
+const encoded='\uFEFF'+[meta,original].map(r=>r.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\r\n');
+const sheet=prepareSheet(parseCSV(encoded));assert.deepEqual(sheet.rows[0].slice(0,6),original);assert.equal(sheet.headers.filter(h=>/^FAQ \d+$/.test(h)).length,20);
+const research={questions:Array.from({length:20},(_,i)=>({question:'Paris question '+(i+1)+'?'}))};const questions=fillQuestions(sheet,sheet.rows[0],research);assert.equal(questions.length,20);for(let i=1;i<=20;i++)put(sheet,sheet.rows[0],'Answer '+i,'Answer '+i+' with comma, and "quotes".');assert.equal(complete(sheet,sheet.rows[0]),true);assert.deepEqual(parseCSV(exportCSV(sheet))[1].slice(0,6),original);
+const duplicate=prepareSheet([[...meta,'FAQ 11','FAQ 11','Answer 11','Answer 11'],[...original,'Existing question?','','','Existing answer']]);assert.equal(value(duplicate,duplicate.rows[0],'FAQ 11'),'Existing question?');assert.equal(value(duplicate,duplicate.rows[0],'Answer 11'),'Existing answer');assert.equal(duplicate.warnings.length,2);
+assert.throws(()=>prepareSheet([[...meta,'FAQ 11','FAQ 11'],[...original,'Conflict A','Conflict B']]),/Conflicting duplicate/);
+assert.throws(()=>parseCSV('"unclosed'),/Unclosed/);assert.throws(()=>prepareSheet([['URL'],['x']]),/Missing column/);assert.throws(()=>prepareSheet([meta,...Array.from({length:101},()=>original)]),/100 pages/);
+const partial=prepareSheet([[...meta,'FAQ 1','Answer 1'],[...original,'My existing question?','My existing answer.']]);fillQuestions(partial,partial.rows[0],research);assert.equal(value(partial,partial.rows[0],'FAQ 1'),'My existing question?');assert.equal(value(partial,partial.rows[0],'Answer 1'),'My existing answer.');
+assert.equal(safeGenerated('=HYPERLINK("bad")'),'\'=HYPERLINK("bad")');
+const template=prepareSheet(parseCSV(await readFile(new URL('../public/template.csv',import.meta.url),'utf8')));assert.equal(template.rows.length,0);assert.equal(template.headers.filter(h=>/^FAQ \d+$/.test(h)).length,20);
+console.log('PASS: CSV commas/quotes/newlines/BOM/Unicode; metadata preservation; 20 FAQ pairs; duplicate merge/conflict checks; existing content preserved; size/count validation; formula safety; clean template.');
