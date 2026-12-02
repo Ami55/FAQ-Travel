@@ -12,18 +12,17 @@ Commercial travel FAQ research for ToursByLocals. The existing single-page inter
    | Name | Value |
    | --- | --- |
    | `OPENAI_API_KEY` | Your OpenAI API key with access to gpt-6-luna, gpt-6.2-astra, and web search |
-   | `APP_PASSWORD` | A long app-access password you choose and share only with intended users |
 
-5. Deploy. Open the app, choose **Settings**, enter the app-access password, and select **Unlock this session**. Users never paste the OpenAI key into the app.
-6. After changing environment variables, redeploy. Do not use `NEXT_PUBLIC_` or `VITE_` prefixes for either secret.
+5. Deploy and open the app. No app access password is required. Users never paste the OpenAI key into the app.
+6. After changing environment variables, redeploy. Do not use `NEXT_PUBLIC_` or `VITE_` prefixes for the API key.
 
-The server refuses paid research on Vercel until `APP_PASSWORD` is configured. A password guards the paid API; it is not a full per-user identity or billing system. Keep the password private and configure appropriate provider spending limits. The API key is read only in server functions, not returned in HTML, config responses, exports, checkpoints, browser storage, or error text.
+The app has no access-password gate. The API key is read only in server functions, not returned in HTML, config responses, exports, checkpoints, browser storage, or error text.
 
 Official Vercel references: [environment variables](https://vercel.com/docs/environment-variables), [function duration](https://vercel.com/docs/functions/configuring-functions/duration), [Node.js runtime](https://vercel.com/docs/functions/runtimes/node-js).
 
 ## Single-page research
 
-The current view is retained. Enter a seed keyword, page scope, optional URL, and context. The server generates a 40-query fanout, uses it for live web research, then evaluates 40 candidates and selects 20 questions. The other 20 appear under More questions. Questions are inferred buyer questions, not observed searches or measured demand. Single-page exports contain question text only. Bulk mode additionally writes answers.
+The current view is retained. Enter a seed keyword, optional target query and traveler needs. An optional publishing URL is kept as a reference only. The server generates a 40-query fanout, uses it for live web research, then evaluates 40 candidates and selects 20 questions. The other 20 appear under More questions. Questions are inferred buyer questions, not observed searches or measured demand. Single-page exports contain question text only. Bulk mode additionally writes answers.
 
 ## Bulk CSV
 
@@ -31,7 +30,7 @@ Use **Bulk CSV → Download CSV template**. The required input headers are:
 
 `Page id, URL, Target KW, Target Query, SEO Title, SEO Description`
 
-Add one page per row. `Target KW` is the primary seed, with `Target Query` as the fallback. The query, title, description, URL, existing FAQs, and page type inform research. A URL containing `/tour-guides/` is treated as a guide directory; `/tour-details/` is treated as a specific tour. Metadata values and original row order are retained as strings, including leading zeros in IDs.
+Add one page per row. `Target KW` is the primary seed, with `Target Query` as the fallback. Only Target KW and Target Query inform research and question selection. Page ID, URL, SEO Title, SEO Description and existing FAQ content are not sent as generation context. No page type is inferred from the URL. Metadata values and original row order are retained as strings, including leading zeros in IDs.
 
 The export fills:
 
@@ -63,7 +62,7 @@ Requires Node.js 22+. There are no third-party runtime dependencies.
 
 ```sh
 cp .env.example .env.local
-# Set OPENAI_API_KEY and APP_PASSWORD in .env.local.
+# Set OPENAI_API_KEY in .env.local.
 npm ci
 npm run dev
 ```
@@ -87,3 +86,9 @@ npm run build
 - `scripts/`: local development, build, and tests.
 
 This project contains no Sites identity or deployment credentials. The existing Sites-hosted app is unchanged; this is the separate GitHub/Vercel edition.
+
+## Intent-first generation (local update)
+
+Publishing URLs are bookkeeping only: they are never inserted into fanout, research, selection, or answer-generation prompts. Target-page content is not fetched for a page audit, and SEO metadata does not bias the questions. The model starts with traveler needs, expands 40 inferred queries, researches those needs independently, then selects 20 commercial FAQs plus 20 alternatives. Sources support traveler-relevant facts, not a gap analysis of the destination page. Optional manually entered traveler needs may guide single-page generation. Changing only the publishing URL or SEO fields leaves provider request inputs identical. Research from older, page-based checkpoints is discarded before resuming an unfinished row. Existing complete FAQ pairs remain preserved.
+
+The optional Page type dropdown manually scopes traveler intent: City / destination, Country, Attraction, Tour guide, Shore excursion, Safari, Tour detail, Region, or Other. It does not inspect or infer anything from the publishing URL.

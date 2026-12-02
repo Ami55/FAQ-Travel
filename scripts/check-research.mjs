@@ -10,8 +10,27 @@ const categories=['Finding & Booking','Pricing & Costs','Comparisons & Alternati
 const candidates=Array.from({length:40},(_,i)=>({question:'Which booking decision '+i+' matters?',category:categories[i%10],rationale:'Fixture rationale',source_ids:[1,999],scores:[80,80,80,80,80,80]}));
 const fanoutFixture={branches:categories.map((category,i)=>({category,queries:Array.from({length:4},(_,j)=>'Which Rome booking question '+i+' '+j+' should I ask?')}))};
 let selected=Array.from({length:20},(_,i)=>i);
-globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.openai.com/v1/responses');const body=JSON.parse(options.body);assert.equal(body.store,false);calls++;if(body.text?.format?.name==='query_fanout'){assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning.effort,'none');assert.equal(body.tools,undefined);assert.ok(!body.input.includes('existing_faqs_and_context'));}if(body.text?.format?.name==='query_fanout')return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(fanoutFixture)}]}]});if(body.tools)assert.ok(body.input.includes(fanoutFixture.branches[0].queries[0]));else assert.ok(body.input.includes('QUERY FANOUT'));const output=body.tools?[{type:'web_search_call',status:'completed'},{type:'message',content:[{type:'output_text',text:'Fixture research',annotations:[{type:'url_citation',url:'https://example.com/research',title:'Fixture source'}]}]}]:[{type:'message',content:[{type:'output_text',text:JSON.stringify({summary:'Fixture',candidates,selected,coverage:categories.map(category=>({category,assessment:'Assessed'})),limitations:[]})}]}];return Response.json({status:'completed',output})};
+const captured=[];
+globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.openai.com/v1/responses');const body=JSON.parse(options.body);captured.push(body);assert.equal(body.store,false);calls++;if(body.text?.format?.name==='query_fanout'){assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning.effort,'none');assert.equal(body.tools,undefined);assert.ok(!body.input.includes('existing_faqs_and_context'));}if(body.text?.format?.name==='query_fanout')return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(fanoutFixture)}]}]});if(body.tools)assert.ok(body.input.includes(fanoutFixture.branches[0].queries[0]));else assert.ok(body.input.includes('QUERY FANOUT'));const output=body.tools?[{type:'web_search_call',status:'completed'},{type:'message',content:[{type:'output_text',text:'Fixture research',annotations:[{type:'url_citation',url:'https://example.com/research',title:'Fixture source'}]}]}]:[{type:'message',content:[{type:'output_text',text:JSON.stringify({summary:'Fixture',candidates,selected,coverage:categories.map(category=>({category,assessment:'Assessed'})),limitations:[]})}]}];return Response.json({status:'completed',output})};
 const good=await send({apiKey:'mock',seed:'Rome private tours',notes:'',url:''});assert.equal(good.status,200);const data=await good.json();assert.equal(data.questions.length,20);assert.equal(data.questions[0].score,80);assert.deepEqual(data.questions[0].source_ids,[1]);assert.equal(calls,3);assert.equal(data.fanout.branches.length,10);
+// Publishing metadata must never influence any of the three provider requests.
+captured.length=0;
+const intentInput={seed:'private tours in Paris',targetQuery:'book a private Paris guide',travelerContext:'family with limited walking'};
+const firstIntent=await(await send({...intentInput,url:'https://destination-one.example/paris',scope:'city',notes:'OLD_PAGE_CONTENT_MARKER',seoTitle:'SEO_MARKER'})).json();
+const firstPrompts=structuredClone(captured);captured.length=0;
+const secondIntent=await(await send({...intentInput,url:'https://destination-two.example/another-page',scope:'tour',notes:'DIFFERENT_PAGE_CONTENT',seoTitle:'DIFFERENT_SEO'})).json();
+assert.equal(firstPrompts.length,3);assert.deepEqual(captured,firstPrompts);
+assert.ok(JSON.stringify(firstPrompts).includes(intentInput.targetQuery));
+assert.ok(JSON.stringify(firstPrompts).includes(intentInput.travelerContext));
+assert.ok(!JSON.stringify(firstPrompts).includes('destination-one.example'));
+assert.ok(!JSON.stringify(firstPrompts).includes('OLD_PAGE_CONTENT_MARKER'));
+assert.equal(firstIntent.researchMode,'intent-first-v1');
+assert.equal(secondIntent.publishingUrl,'https://destination-two.example/another-page');
+captured.length=0;
+await send({...intentInput,url:'',pageType:'Shore excursion'});
+assert.ok(captured.every(body=>body.input.includes('Shore excursion')));
+assert.equal((await send({...intentInput,url:'',pageType:'Invalid'})).status,400);
+console.log('PASS: changing publishing URL, old page scope/content, or SEO metadata leaves all three provider requests identical; seed, target query and traveler needs drive generation.');
 selected=Array(20).fill(0);assert.equal((await send({apiKey:'mock',seed:'Rome',notes:'',url:''})).status,502);
 globalThis.fetch=async()=>Response.json({error:{message:'secret provider message'}},{status:401});const bad=await send({apiKey:'mock',seed:'Rome',notes:'',url:''});assert.equal(bad.status,502);assert.match((await bad.json()).error,/rejected/);
 globalThis.fetch=actualFetch;
