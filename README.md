@@ -97,3 +97,7 @@ The optional Page type dropdown manually scopes traveler intent: City / destinat
 All fanout queries and all 40 FAQ candidates target travelers already shopping for tours: comparing providers, choosing guides, assessing value and fit, and resolving pre-booking concerns. General destination inspiration and post-booking support are excluded. The strongest 20 and the additional 20 use the same stage filter. Older cached research is regenerated under this policy.
 
 Private tours led by local guides are the core product. Booking-channel discovery and comparison are required parts of the fanout. Relevant private-tour seeds retain at least two complementary channel-selection FAQs in the selected set: where to book and how to compare platforms, local operators or direct guide bookings. Provider rankings and policy claims require evidence.
+
+Query fanout uses ten consideration-stage branches with four concise keyword-style search phrases each, displayed in a two-column table. These research directions are converted into full FAQ questions in the selection stage; they are not observed search data.
+
+FAQ editorial standard uses the approved 20-question reference as a style and decision-coverage benchmark, adapted to each seed. Broad buying questions precede niche constraints; overloaded questions are revised. Live questions show a weighted model rating and six component assessments. These are editorial judgments, not measured search demand. Mocked tests validate prompt and rendering contracts; live output quality still requires review.
