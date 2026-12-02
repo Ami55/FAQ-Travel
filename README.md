@@ -22,9 +22,9 @@ Official Vercel references: [environment variables](https://vercel.com/docs/envi
 
 ## Single-page research
 
-Enter a seed keyword. The first AI call receives a short prompt: travelers are already in the consideration phase and looking for tours; what 20 natural questions might they ask before choosing and booking? Optional target query, traveler needs and page type only clarify the seed. No categories, fanout, scores, reference FAQ list or web research are supplied to this primary-generation call. Its exact 20 questions and order are locked in code.
+Enter a seed keyword. The server first builds a supporting fanout and researches destination-specific buyer decisions using cited external sources. It then asks for 20 simple, natural consideration-stage questions using that research. A city-swap test favors questions whose answers change with the destination. Only essential general provider-choice questions remain; generic website policies and vague unspecified-tour questions are excluded. Optional target query, traveler needs and page type clarify intent. Publishing URL and page content are never generation context.
 
-Fanout, web research, category labels and ratings are supporting steps that run afterward. The final call annotates the original 20 and adds 20 alternatives; it cannot replace the original text or order. Ratings do not select or reorder the primary questions. Questions are inferred, not observed searches. Single-page export contains question text; bulk additionally writes answers.
+The final call adds category labels, ratings, evidence context and 20 alternatives without rewriting or reordering the research-informed primary set. Ratings include destination-specific decision value. Thin evidence must be disclosed rather than replaced by invented local distinctions. Single-page export contains questions; bulk additionally writes answers. These are inferred questions, not observed searches. The workflow does not yet compare FAQ sets across different pages or guarantee semantic uniqueness between destinations.
 
 ## Bulk CSV
 
@@ -95,6 +95,6 @@ Publishing URL, page ID and SEO fields are reference metadata only, never genera
 
 Fanout retains ten branches and variable phrase counts (0–10 per branch; 80 total maximum as a size limit, not a target). It supports independent research and alternatives, not category quotas for the original 20 FAQs. Private local-guide tours and consideration-stage travelers remain the context. Model ratings and source links are supporting assessments, not measured search demand or proof that users asked those questions.
 
-Supporting fanout includes best-platform discovery searches and independent reviews, user ratings, trust and review-authenticity checks where relevant. These phrases express research intent, not verified endorsements. They do not change the simple primary FAQ prompt.
+Supporting fanout includes best-platform discovery searches and independent reviews, user ratings, trust and review-authenticity checks where relevant. These phrases express research intent, not verified endorsements. They support destination research before primary FAQ generation.
 
-The direct primary prompt follows a broad-to-specific buying journey: finding booking options, comparing channels, provider trust and independent reviews, guide selection and trust, price and value, tour fit, and booking confirmation. This is reading order, not a category quota. Specific traveler circumstances and niche interests are included only when supplied by the seed or optional context. Ratings and supporting research still cannot rewrite or reorder the original 20.
+The destination-informed primary prompt follows a broad-to-specific buying journey: finding booking options, comparing channels, provider trust and independent reviews, guide selection and trust, price and value, tour fit, and booking confirmation. This is reading order, not a category quota. Specific traveler circumstances and niche interests are included only when supplied by the seed or optional context. Ratings and supporting research still cannot rewrite or reorder the original 20.
