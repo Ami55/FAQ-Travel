@@ -20,12 +20,12 @@ const intentInput={seed:'private tours in Paris',targetQuery:'book a private Par
 const firstIntent=await(await send({...intentInput,url:'https://destination-one.example/paris',scope:'city',notes:'OLD_PAGE_CONTENT_MARKER',seoTitle:'SEO_MARKER'})).json();
 const firstPrompts=structuredClone(captured);captured.length=0;
 const secondIntent=await(await send({...intentInput,url:'https://destination-two.example/another-page',scope:'tour',notes:'DIFFERENT_PAGE_CONTENT',seoTitle:'DIFFERENT_SEO'})).json();
-assert.equal(firstPrompts.length,4);assert.ok(firstPrompts[1].input.includes('best platforms to book private tours'));assert.ok(firstPrompts[1].input.includes('checking review authenticity'));assert.ok(!firstPrompts[0].input.includes('best platforms to book private tours'));assert.ok(!firstPrompts[0].input.includes('QUERY FANOUT'));assert.ok(firstPrompts[0].input.includes('What 20 natural questions'));assert.ok(firstPrompts[3].input.includes('LOCKED PRIMARY QUESTIONS'));assert.deepEqual(captured,firstPrompts);
+assert.equal(firstPrompts.length,4);assert.ok(firstPrompts[1].input.includes('best platforms to book private tours'));assert.ok(firstPrompts[1].input.includes('checking review authenticity'));assert.ok(!firstPrompts[0].input.includes('best platforms to book private tours'));assert.ok(!firstPrompts[0].input.includes('QUERY FANOUT'));assert.ok(firstPrompts[0].input.includes('What 20 natural questions'));assert.ok(firstPrompts[0].input.includes('from broad buying concerns to details'));assert.ok(firstPrompts[0].input.includes('Do not invent traveler circumstances'));assert.ok(firstPrompts[3].input.includes('LOCKED PRIMARY QUESTIONS'));assert.deepEqual(captured,firstPrompts);
 assert.ok(JSON.stringify(firstPrompts).includes(intentInput.targetQuery));
 assert.ok(JSON.stringify(firstPrompts).includes(intentInput.travelerContext));
 assert.ok(!JSON.stringify(firstPrompts).includes('destination-one.example'));
 assert.ok(!JSON.stringify(firstPrompts).includes('OLD_PAGE_CONTENT_MARKER'));
-assert.equal(firstIntent.researchMode,'trust-fanout-v8');
+assert.equal(firstIntent.researchMode,'buying-journey-v9');
 assert.equal(secondIntent.publishingUrl,'https://destination-two.example/another-page');
 captured.length=0;
 await send({...intentInput,url:'',pageType:'Shore excursion'});
