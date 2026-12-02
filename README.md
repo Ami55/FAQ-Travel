@@ -22,7 +22,9 @@ Official Vercel references: [environment variables](https://vercel.com/docs/envi
 
 ## Single-page research
 
-The current view is retained. Enter a seed keyword, optional target query and traveler needs. An optional publishing URL is kept as a reference only. The server generates a 40-query fanout, uses it for live web research, then evaluates 40 candidates and selects 20 questions. The other 20 appear under More questions. Questions are inferred buyer questions, not observed searches or measured demand. Single-page exports contain question text only. Bulk mode additionally writes answers.
+Enter a seed keyword. The first AI call receives a short prompt: travelers are already in the consideration phase and looking for tours; what 20 natural questions might they ask before choosing and booking? Optional target query, traveler needs and page type only clarify the seed. No categories, fanout, scores, reference FAQ list or web research are supplied to this primary-generation call. Its exact 20 questions and order are locked in code.
+
+Fanout, web research, category labels and ratings are supporting steps that run afterward. The final call annotates the original 20 and adds 20 alternatives; it cannot replace the original text or order. Ratings do not select or reorder the primary questions. Questions are inferred, not observed searches. Single-page export contains question text; bulk additionally writes answers.
 
 ## Bulk CSV
 
@@ -41,7 +43,7 @@ The supplied template repeated FAQ/Answer columns for 11 and 12. The clean templ
 
 Existing question-and-answer pairs are retained. Existing questions with blank answers receive answers. Empty question slots receive new questions. An answer with a blank question is flagged for correction. Fully populated rows are skipped. Questions are checked for exact normalized duplicates; semantic deduplication relies on model judgment and editorial review.
 
-Upload up to **100 pages / 8 MB** per batch. Select Start bulk generation explicitly. Pages process sequentially. Each new page uses three research requests plus one answer request; the answer request is separate to stay within Vercel function limits. The page research request has a 285-second server deadline and the answer request a 180-second provider timeout. A very large batch can take substantial time and incur API and hosting charges.
+Upload up to **100 pages / 8 MB** per batch. Select Start bulk generation explicitly. Pages process sequentially. Each new page uses four workflow requests plus one answer request; the answer request is separate to stay within Vercel function limits. The page research request has a 285-second server deadline and the answer request a 180-second provider timeout. A very large batch can take substantial time and incur API and hosting charges.
 
 **Keep the browser tab open.** This version uses a browser-orchestrated batch, not a durable background queue. Pause batch aborts the active request and preserves completed rows. Download FAQ CSV at any time to save current output. Download checkpoint saves a JSON file containing page data and completed research, without credentials; upload it later and explicitly continue. Research is reused after an answer-stage failure when available. Failed rows are not automatically retried. Closing the tab before exporting or saving a checkpoint loses in-memory progress.
 
@@ -87,19 +89,10 @@ npm run build
 
 This project contains no Sites identity or deployment credentials. The existing Sites-hosted app is unchanged; this is the separate GitHub/Vercel edition.
 
-## Intent-first generation (local update)
+## Supporting context
 
-Publishing URLs are bookkeeping only: they are never inserted into fanout, research, selection, or answer-generation prompts. Target-page content is not fetched for a page audit, and SEO metadata does not bias the questions. The model starts with traveler needs, expands 40 inferred queries, researches those needs independently, then selects 20 commercial FAQs plus 20 alternatives. Sources support traveler-relevant facts, not a gap analysis of the destination page. Optional manually entered traveler needs may guide single-page generation. Changing only the publishing URL or SEO fields leaves provider request inputs identical. Research from older, page-based checkpoints is discarded before resuming an unfinished row. Existing complete FAQ pairs remain preserved.
+Publishing URL, page ID and SEO fields are reference metadata only, never generation context. The publishing page is not audited. The optional page-type dropdown manually clarifies intent without inferring it from the URL. Existing completed CSV pairs remain preserved; old research checkpoints are regenerated for unfinished rows.
 
-The optional Page type dropdown manually scopes traveler intent: City / destination, Country, Attraction, Tour guide, Shore excursion, Safari, Tour detail, Region, or Other. It does not inspect or infer anything from the publishing URL.
+Fanout retains ten branches and variable phrase counts (0–10 per branch; 80 total maximum as a size limit, not a target). It supports independent research and alternatives, not category quotas for the original 20 FAQs. Private local-guide tours and consideration-stage travelers remain the context. Model ratings and source links are supporting assessments, not measured search demand or proof that users asked those questions.
 
-### Consideration-stage focus
-All fanout queries and all 40 FAQ candidates target travelers already shopping for tours: comparing providers, choosing guides, assessing value and fit, and resolving pre-booking concerns. General destination inspiration and post-booking support are excluded. The strongest 20 and the additional 20 use the same stage filter. Older cached research is regenerated under this policy.
-
-Private tours led by local guides are the core product. Booking-channel discovery and comparison are required parts of the fanout. Relevant private-tour seeds retain at least two complementary channel-selection FAQs in the selected set: where to book and how to compare platforms, local operators or direct guide bookings. Provider rankings and policy claims require evidence.
-
-Query fanout uses ten consideration-stage branches with variable numbers of concise keyword-style search phrases, displayed in a two-column table. These research directions are converted into full FAQ questions in the selection stage; they are not observed search data.
-
-FAQ editorial standard uses the approved 20-question reference as a style and decision-coverage benchmark, adapted to each seed. Broad buying questions precede niche constraints; overloaded questions are revised. Live questions show a weighted model rating and six component assessments. These are editorial judgments, not measured search demand. Mocked tests validate prompt and rendering contracts; live output quality still requires review.
-
-Fanout branch sizes are adaptive (0–10 phrases per branch, 80 maximum overall as a response-size limit). There is no fixed total or equal allocation. Irrelevant branches remain visible with no forced phrases. The FAQ deliverable remains 20 selected questions plus 20 alternatives; fanout phrases are research directions, not a one-to-one FAQ quota.
+Supporting fanout includes best-platform discovery searches and independent reviews, user ratings, trust and review-authenticity checks where relevant. These phrases express research intent, not verified endorsements. They do not change the simple primary FAQ prompt.

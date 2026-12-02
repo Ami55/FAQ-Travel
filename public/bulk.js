@@ -22,7 +22,7 @@ $('bulk-start').onclick=async()=>{if(running||!sheet||!await window.queryStudioR
    const seed=value(sheet,row,'Target KW').trim()||value(sheet,row,'Target Query').trim();const url=value(sheet,row,'URL').trim();if(!seed)throw new Error('Target KW and Target Query are both blank.');if(url&&!/^https?:\/\//i.test(url))throw new Error('The page URL must start with https:// or http://.');
    const targetQuery=value(sheet,row,'Target Query').trim();
    const researchSignal=AbortSignal.any([abort.signal,AbortSignal.timeout(290000)]);
-   if(job.research?.researchMode!=='adaptive-fanout-v6')delete job.research;
+   if(job.research?.researchMode!=='trust-fanout-v8')delete job.research;
    if(!job.research)job.research=await streamedResearch({seed,url,targetQuery},researchSignal,update);
    const questions=fillQuestions(sheet,row,job.research);update('Writing evidence-backed answers for the 20 FAQ questions.');
    const response=await fetch('/api/answers',{method:'POST',headers:window.queryStudioHeaders(),body:JSON.stringify({seed,targetQuery,questions,researchContext:job.research.researchContext,sources:job.research.sources}),signal:AbortSignal.any([abort.signal,AbortSignal.timeout(190000)])});let data;try{data=await response.json()}catch{throw new Error('The answer connection ended without a result. Research is kept for retry.')}if(!response.ok)throw new Error(data.error||'Answer generation failed.');
