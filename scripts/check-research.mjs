@@ -19,12 +19,12 @@ const intentInput={seed:'private tours in Paris',targetQuery:'book a private Par
 const firstIntent=await(await send({...intentInput,url:'https://destination-one.example/paris',scope:'city',notes:'OLD_PAGE_CONTENT_MARKER',seoTitle:'SEO_MARKER'})).json();
 const firstPrompts=structuredClone(captured);captured.length=0;
 const secondIntent=await(await send({...intentInput,url:'https://destination-two.example/another-page',scope:'tour',notes:'DIFFERENT_PAGE_CONTENT',seoTitle:'DIFFERENT_SEO'})).json();
-assert.equal(firstPrompts.length,3);assert.deepEqual(captured,firstPrompts);
+assert.equal(firstPrompts.length,3);assert.ok(firstPrompts.every(body=>body.instructions.includes('Booking-channel selection is a core funnel')));assert.ok(firstPrompts.every(body=>body.instructions.includes('we sell private tours led by local guides')));assert.ok(firstPrompts.every(body=>body.instructions.includes('Audience stage: consideration')));assert.ok(firstPrompts.every(body=>body.instructions.includes('Apply this gate to all 40 candidates')));assert.deepEqual(captured,firstPrompts);
 assert.ok(JSON.stringify(firstPrompts).includes(intentInput.targetQuery));
 assert.ok(JSON.stringify(firstPrompts).includes(intentInput.travelerContext));
 assert.ok(!JSON.stringify(firstPrompts).includes('destination-one.example'));
 assert.ok(!JSON.stringify(firstPrompts).includes('OLD_PAGE_CONTENT_MARKER'));
-assert.equal(firstIntent.researchMode,'intent-first-v1');
+assert.equal(firstIntent.researchMode,'consideration-private-v3');
 assert.equal(secondIntent.publishingUrl,'https://destination-two.example/another-page');
 captured.length=0;
 await send({...intentInput,url:'',pageType:'Shore excursion'});
