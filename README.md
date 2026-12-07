@@ -71,3 +71,11 @@ This project contains no Sites identity or deployment credentials. The existing 
 
 ## Paris demo and CSV walkthrough
 The Paris demo card opens the approved questions, loads a blank demo row into Bulk CSV, and offers downloadable before/after CSV files. The filled example contains only primary FAQ 1–20, with Answer cells and metadata unchanged. The demo row uses the clearly labeled ID demo-paris-001. Run npm run build before serving to create the static CSV examples.
+
+## Fixed project input
+Load project input in Bulk CSV loads the exact supplied `(1).csv` as public/project-input.csv. It preserves all 1,843 source rows in exports and defaults to Paris. A destination selector exposes Tour rows with a nonblank place; these include regions as well as cities and require review. Only the selected destination is processed after Start; all other source cells remain unchanged. No API calls are made on load. The input is bundled as a downloadable asset with this app.
+
+### Destination tour inventory research (v12)
+Live generation now discovers the destination's ToursByLocals listing and inspects at least five distinct tour detail pages through web search. The server checks completed `open_page` tool actions against the returned listing and tour URLs; search snippets alone do not pass. Insufficient access stops generation with an explicit error. The Sources tab shows sampled tours, selection evidence and local decision context. Search ordering is never presented as a top-rating ranking; visible recommendation or rating evidence is required for those labels.
+
+For city listings, the approved Paris primary set defines the same 20 buyer needs. Research should localize only a few questions with relevant landmarks or neighborhoods, retaining breadth and simple wording; a coherent destination-specific order is allowed. This is prompt guidance, not a guarantee of semantic quality, and generated sets need editorial review. The fixed Paris demo still bypasses live research and keeps all approved wording/order. Bulk exports still contain primary questions only. The publishing URL remains metadata; inventory pages are discovered independently from the seed. Live integration requires the server API key. Automated tests mock provider responses; actual provider retrieval and output quality have not been verified in this update.

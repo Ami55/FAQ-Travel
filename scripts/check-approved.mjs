@@ -54,7 +54,7 @@ const columns=[...csv.required,'productType','place','FAQ 1','Answer 1'];
 const input=['001','https://publication.example/paris','','','','','Tour','paris',PARIS_PRIMARY[0],'Existing answer remains unchanged.'];
 const raw=csv.exportCSV({headers:columns,rows:[input]});
 element('bulk-file').files=[{name:'test.csv',size:raw.length,text:async()=>raw}];
-const bulkContext=vm.createContext({...csv,PARIS_SET_VERSION,isApprovedParisSeed,document,window:{queryStudioHeaders:()=>({'Content-Type':'application/json',Accept:'application/x-ndjson'}),addEventListener(){}},Blob,URL:{createObjectURL(blob){blobs.push(blob);return'blob:bulk'},revokeObjectURL(){}},setTimeout:()=>0,AbortController,AbortSignal,TextDecoder,fetch:async(path,options)=>{assert.equal(path,'/api/research');return worker.fetch(new Request(base+path,{...options,headers:{...options.headers,Origin:base}}),{})}});
+const bulkContext=vm.createContext({...csv,PARIS_SET_VERSION,isApprovedParisSeed,document,window:{queryStudioHeaders:()=>({'Content-Type':'application/json',Accept:'application/x-ndjson'}),addEventListener(){}},Blob,URL:{createObjectURL(blob){blobs.push(blob);return'blob:bulk'},revokeObjectURL(){}},setTimeout:()=>0,AbortController,AbortSignal,TextDecoder,fetch:async(path,options)=>{if(path==='/project-input.csv')return new Response(await readFile(new URL('../public/project-input.csv',import.meta.url),'utf8'));assert.equal(path,'/api/research');return worker.fetch(new Request(base+path,{...options,headers:{...options.headers,Origin:base}}),{})}});
 const bulk=(await readFile(new URL('../public/bulk.js',import.meta.url),'utf8')).replace(/^import[^\n]*\n/gm,'');
 vm.runInContext(bulk,bulkContext);
 await element('bulk-file').onchange();
@@ -79,3 +79,19 @@ for(const name of csv.required)assert.equal(csv.value(demoInput,demoInput.rows[0
 assert.ok(Array.from({length:20},(_,i)=>csv.value(demoOutput,demoOutput.rows[0],'Answer '+(i+1))).every(a=>a===''));
 assert.match(html,/PARIS DEMO/);assert.match(html,/Try CSV demo/);assert.match(html,/How does the CSV get filled/);
 console.log('PASS: downloadable Paris input/output demo has exactly 20 primary questions, no additional questions or answers, and unchanged metadata.');
+
+const fixedMatrix=csv.parseCSV(await readFile(new URL('../public/project-input.csv',import.meta.url),'utf8'));
+await element('load-project').onclick();
+assert.match(element('bulk-message').textContent,/1843 rows loaded/);
+assert.match(element('bulk-message').textContent,/Selected Paris/);
+await element('bulk-start').onclick();
+element('bulk-export').onclick();
+const projectMatrix=csv.parseCSV(await blobs.at(-1).text());
+assert.equal(projectMatrix.length,fixedMatrix.length);
+for(let i=1;i<fixedMatrix.length;i++)for(let j=0;j<fixedMatrix[0].length;j++){
+ const isParis=fixedMatrix[i][fixedMatrix[0].indexOf('place')]==='paris'&&fixedMatrix[i][fixedMatrix[0].indexOf('productType')]==='Tour';
+ const faq=/^FAQ (\d+)$/.exec(fixedMatrix[0][j]);
+ if(isParis&&faq&&!fixedMatrix[i][j])assert.equal(projectMatrix[i][j],PARIS_PRIMARY[Number(faq[1])-1]);
+ else assert.equal(projectMatrix[i][j],fixedMatrix[i][j]);
+}
+console.log('PASS: fixed inventory loads all 1,843 rows; only selected Paris receives primary FAQs; all original cells in every other row and all metadata/answers remain unchanged.');

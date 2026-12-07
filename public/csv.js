@@ -9,10 +9,10 @@ export function parseCSV(text){
 }
 export const canonical=s=>String(s).trim().replace(/\s+/g,' ').toLowerCase();
 export const required=['Page id','URL','Target KW','Target Query','SEO Title','SEO Description'];
-export function prepareSheet(matrix){
+export function prepareSheet(matrix,{maxRows=100}={}){
  if(!Array.isArray(matrix)||!matrix.length)throw new Error('The file is empty.');
  const raw=matrix[0];if(raw.length>160||raw.some(h=>typeof h!=='string'||!h.trim()))throw new Error('Use nonempty column headers (maximum 160 columns).');
- const data=matrix.slice(1);if(data.length>100)throw new Error('Use up to 100 pages per batch.');if(data.some(r=>r.length>raw.length))throw new Error('A data row has more cells than its header. Check CSV quoting.');
+ const data=matrix.slice(1);if(data.length>maxRows)throw new Error('Use up to '+maxRows+' pages per batch.');if(data.some(r=>r.length>raw.length))throw new Error('A data row has more cells than its header. Check CSV quoting.');
  const groups=new Map();raw.forEach((h,i)=>{const k=canonical(h);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
  for(const h of required)if(!groups.has(canonical(h)))throw new Error('Missing column: '+h);
  const warnings=[];for(const[k,ids]of groups)if(ids.length>1){if(!/^(faq|answer) \d+$/.test(k))throw new Error('Duplicate input column: '+raw[ids[0]]);warnings.push('Merged duplicate '+raw[ids[0]]+' columns. Conflicting values are never overwritten.')}
