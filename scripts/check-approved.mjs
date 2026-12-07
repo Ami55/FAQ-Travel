@@ -99,3 +99,15 @@ for(let i=1;i<fixedMatrix.length;i++)for(let j=0;j<fixedMatrix[0].length;j++){
  else assert.equal(projectMatrix[i][j],fixedMatrix[i][j]);
 }
 console.log('PASS: fixed inventory loads all 1,843 rows; only selected Paris receives primary FAQs; all original cells in every other row and all metadata/answers remain unchanged.');
+
+element('additional-export').onclick();
+const extraMatrix=csv.parseCSV(await blobs.at(-1).text());
+assert.equal(extraMatrix.length,2);assert.equal(extraMatrix[0][3],'Additional 1');assert.deepEqual(extraMatrix[1].slice(3),PARIS_ADDITIONAL);
+const beforeAdditional=vm.runInContext('JSON.stringify(sheet)',bulkContext);
+await element('additional-run').onclick();
+assert.equal(vm.runInContext('JSON.stringify(sheet)',bulkContext),beforeAdditional);
+element('bulk-checkpoint').onclick();const savedCheckpoint=await blobs.at(-1).text();
+assert.equal(JSON.parse(savedCheckpoint).jobs.filter(j=>j.additional?.length===20).length,1);
+element('bulk-file').files=[{name:'saved.json',size:savedCheckpoint.length,text:async()=>savedCheckpoint}];await element('bulk-file').onchange();
+element('additional-export').onclick();assert.deepEqual(csv.parseCSV(await blobs.at(-1).text())[1].slice(3),PARIS_ADDITIONAL);
+console.log('PASS: Additional CSV contains only the separate 20; primary sheet unchanged; Additional sets survive checkpoint export and restore.');
