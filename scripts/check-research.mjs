@@ -74,15 +74,19 @@ assert.equal(data.additionalQuestions.length,20);assert.equal(new Set([...data.q
 const {readInventory}=await import('../worker/city-research.js');
 assert.equal(readInventory({output:inventoryOutput()}).tours.length,5);
 const missingOpen=inventoryOutput().filter(x=>x.action?.url!==inventoryFixture.tours[0].url);
-assert.throws(()=>readInventory({output:missingOpen}),/not confirmed as opened/);
+assert.throws(()=>readInventory({output:missingOpen}),/4 of 5 required/);
 const snippetOnly=inventoryOutput().map(x=>x.type==='web_search_call'?{...x,action:{type:'search'}}:x);
-assert.throws(()=>readInventory({output:snippetOnly}),/listing could not be confirmed/);
+assert.throws(()=>readInventory({output:snippetOnly}),/listing was opened/);
 const shortInventory=structuredClone(inventoryFixture);shortInventory.tours.pop();
 const shortOutput=inventoryOutput();shortOutput.at(-1).content[0].text=JSON.stringify(shortInventory);
-assert.throws(()=>readInventory({output:shortOutput}),/five distinct/);
+assert.throws(()=>readInventory({output:shortOutput}),/4 of 5 required/);
 const duplicate=structuredClone(inventoryFixture);duplicate.tours[4]=duplicate.tours[0];
 const duplicateOutput=inventoryOutput();duplicateOutput.at(-1).content[0].text=JSON.stringify(duplicate);
-assert.throws(()=>readInventory({output:duplicateOutput}),/duplicated/);
+assert.throws(()=>readInventory({output:duplicateOutput}),/4 of 5 required/);
 assert.ok(firstPrompts[1].input.includes('FIVE DISTINCT tour-detail pages'));
 assert.ok(firstPrompts[2].input.includes('usually 2–4'));
 console.log('PASS: listing and five unique opened detail pages required; snippets, missing opens, fewer pages and duplicate inventory rejected. Primary prompt preserves all 20 approved buying needs.');
+
+const withExtra=inventoryOutput();const extraData=structuredClone(inventoryFixture);extraData.tours.push({...extraData.tours[0],url:'https://www.toursbylocals.com/tours/france/lyon/tour-details/unopened'});withExtra.at(-1).content[0].text=JSON.stringify(extraData);assert.equal(readInventory({output:withExtra}).tours.length,5);
+const aliases=inventoryOutput();const aliasData=structuredClone(inventoryFixture);aliasData.tours[0].url='https://toursbylocals.com/tours/france/lyon/tour-details/changed-slug-664d22faebf20b1957418d1b?ref=x';aliases[1].action.url='https://www.toursbylocals.com/tours/france/lyon/tour-details/original-slug-664d22faebf20b1957418d1b/';aliases.at(-1).content[0].text=JSON.stringify(aliasData);assert.equal(readInventory({output:aliases}).tours.length,5);
+console.log('PASS: five verified tours survive unsupported extras; equivalent tour IDs/host/tracking variations match; fewer than five still fail with counts.');
