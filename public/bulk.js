@@ -26,7 +26,7 @@ $('bulk-start').onclick=async()=>{if(running||!sheet)return;running=true;activeA
    const seed=seedForRow(sheet,row);const url=value(sheet,row,'URL').trim();if(!seed)throw new Error('Add Target KW or Target Query. Tour rows with a place value can use that destination as the seed.');if(url&&!/^https?:\/\//i.test(url))throw new Error('The page URL must start with https:// or http://.');
    const targetQuery=value(sheet,row,'Target Query').trim();
    const researchSignal=AbortSignal.any([abort.signal,AbortSignal.timeout(290000)]);
-   if(job.research?.researchMode!==(isApprovedParisSeed(seed)?PARIS_SET_VERSION:'tour-inventory-v12'))delete job.research;
+   if(job.research?.researchMode!==(isApprovedParisSeed(seed)?PARIS_SET_VERSION:'listing-overview-v13'))delete job.research;
    if(!job.research)job.research=await streamedResearch({seed,url,targetQuery},researchSignal,update);
    fillQuestions(sheet,row,job.research);
    put(sheet,row,'FAQ Status','questions_ready');put(sheet,row,'FAQ Error','');job.status='questions_ready';job.message='20 primary questions ready. Answers unchanged; additional questions excluded.';delete job.research;
