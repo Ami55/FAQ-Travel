@@ -37,7 +37,7 @@ const html=await(await worker.fetch(new Request(base))).text();
 const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const elements=new Map();const blobs=[];
 const element=id=>{if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',hidden:false,disabled:false,files:[],classList:{toggle(){}},setAttribute(){},removeAttribute(){},showModal(){},close(){},focus(){},replaceChildren(){},append(){},scrollIntoView(){},querySelectorAll(){return[]}});return elements.get(id)};
-const document={getElementById:element,querySelectorAll:()=>[],createElement:()=>({click(){},append(){}})};
+const document={getElementById:element,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({style:{},children:[],click(){},append(...nodes){this.children.push(...nodes)}})};
 const context=vm.createContext({document,window:{addEventListener(){}},structuredClone,Blob,URL:{createObjectURL(blob){blobs.push(blob);return'blob:test'},revokeObjectURL(){}},navigator:{clipboard:{writeText:async()=>{}}},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},fetch:async()=>({json:async()=>({configured:false})}),AbortController,AbortSignal,Date});
 vm.runInContext(code,context);
 assert.match(element('workspace').innerHTML,/APPROVED · Exact wording/);
@@ -82,8 +82,12 @@ console.log('PASS: downloadable Paris input/output demo has exactly 20 primary q
 
 const fixedMatrix=csv.parseCSV(await readFile(new URL('../public/project-input.csv',import.meta.url),'utf8'));
 await element('load-project').onclick();
-assert.match(element('bulk-message').textContent,/1843 rows loaded/);
-assert.match(element('bulk-message').textContent,/Selected Paris/);
+assert.match(element('bulk-message').textContent,/Input ready/);
+assert.match(element('city-selection').textContent,/1 selected/);
+vm.runInContext("selectRows([sheet.rows.findIndex(r=>value(sheet,r,'productType')==='Tour'&&value(sheet,r,'place').toLowerCase()==='paris'),sheet.rows.findIndex(r=>value(sheet,r,'productType')==='Tour'&&value(sheet,r,'place').toLowerCase()==='rome')])",bulkContext);
+assert.match(element('city-selection').textContent,/2 selected/);
+vm.runInContext("selectRows([sheet.rows.findIndex(r=>value(sheet,r,'productType')==='Tour'&&value(sheet,r,'place').toLowerCase()==='paris')])",bulkContext);
+assert.match(element('city-selection').textContent,/1 selected/);
 await element('bulk-start').onclick();
 element('bulk-export').onclick();
 const projectMatrix=csv.parseCSV(await blobs.at(-1).text());
