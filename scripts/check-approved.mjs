@@ -111,3 +111,25 @@ assert.equal(JSON.parse(savedCheckpoint).jobs.filter(j=>j.additional?.length===2
 element('bulk-file').files=[{name:'saved.json',size:savedCheckpoint.length,text:async()=>savedCheckpoint}];await element('bulk-file').onchange();
 element('additional-export').onclick();assert.deepEqual(csv.parseCSV(await blobs.at(-1).text())[1].slice(3),PARIS_ADDITIONAL);
 console.log('PASS: Additional CSV contains only the separate 20; primary sheet unchanged; Additional sets survive checkpoint export and restore.');
+
+// Browser restart recovery must not repeat completed paid work.
+const storage=new Map();const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
+bulkContext.window.localStorage=localStorage;
+vm.runInContext('persistProgress()',bulkContext);
+assert.match(element('save-status').textContent,/Saved automatically/);
+const preserved=vm.runInContext('JSON.stringify(sheet)',bulkContext);
+const priorFetch=bulkContext.fetch;let replayCalls=0;
+bulkContext.fetch=async()=>{replayCalls++;throw new Error('No network allowed for completed recovery')};
+vm.runInContext('sheet=null;jobs=[]',bulkContext);
+assert.equal(vm.runInContext('restoreProgress()',bulkContext),true);
+assert.equal(vm.runInContext('JSON.stringify(sheet)',bulkContext),preserved);
+await element('bulk-start').onclick();await element('additional-run').onclick();assert.equal(replayCalls,0);
+assert.equal(vm.runInContext('JSON.stringify(sheet)',bulkContext),preserved);
+bulkContext.fetch=priorFetch;
+const previousSnapshot=JSON.parse(storage.get('query-studio-bulk-progress-v1'));
+const parisIndex=previousSnapshot.sheet.rows.findIndex(r=>r[previousSnapshot.sheet.headers.indexOf('place')].toLowerCase()==='paris'&&r[previousSnapshot.sheet.headers.indexOf('productType')]==='Tour');
+previousSnapshot.jobs[parisIndex].status='running';storage.set('query-studio-bulk-progress-v1',JSON.stringify(previousSnapshot));
+vm.runInContext('sheet=null;jobs=[]',bulkContext);assert.equal(vm.runInContext('restoreProgress()',bulkContext),true);
+assert.equal(vm.runInContext('jobs['+parisIndex+'].status',bulkContext),'questions_ready');
+await element('load-project').onclick();assert.equal(vm.runInContext('JSON.stringify(sheet)',bulkContext),preserved);
+console.log('PASS: autosave restores all rows and Additional sets without network calls; completed work skips generation; interrupted work restores safely; reloading included input preserves completed work.');
