@@ -1,6 +1,6 @@
 # Query Studio — GitHub + Vercel
 
-Commercial travel FAQ research for ToursByLocals. The existing single-page interface remains available, including query fanout, 20 selected FAQs, 20 additional candidate questions, coverage, sources, and CSV export. A separate **Bulk CSV** tab processes pages from a spreadsheet and generates question-and-answer pairs.
+Commercial travel FAQ research for ToursByLocals. The app now opens the approved Paris set: 20 primary FAQs and 20 additional review questions. Single-page and bulk exports include only the primary 20. Bulk does not generate answers.
 
 ## Deploy from GitHub to Vercel
 
@@ -20,43 +20,21 @@ The app has no access-password gate. The API key is read only in server function
 
 Official Vercel references: [environment variables](https://vercel.com/docs/environment-variables), [function duration](https://vercel.com/docs/functions/configuring-functions/duration), [Node.js runtime](https://vercel.com/docs/functions/runtimes/node-js).
 
-## Single-page research
+## Approved Paris workflow
 
-Enter a seed keyword. The server first builds a supporting fanout and researches destination-specific buyer decisions using cited external sources. It then asks for 20 simple, natural consideration-stage questions using that research. A city-swap test favors questions whose answers change with the destination. Only essential general provider-choice questions remain; generic website policies and vague unspecified-tour questions are excluded. Optional target query, traveler needs and page type clarify intent. Publishing URL and page content are never generation context.
+The app opens with the exact user-approved Paris set: 20 primary questions and 20 additional questions. `public/approved-paris.js` is the authoritative copy. Both lists preserve wording, punctuation and order; no rewriting, deduplication, scoring or replacement is applied. This set addresses travelers already on the city listing page, choosing a tour and guide. It includes the approved art/history/food, day-trip, cruise and experience-timing questions in Additional, with their intentional overlaps retained.
 
-The final call adds category labels, ratings, evidence context and 20 alternatives without rewriting or reordering the research-informed primary set. Ratings include destination-specific decision value. Thin evidence must be disclosed rather than replaced by invented local distinctions. Single-page export contains questions; bulk additionally writes answers. These are inferred questions, not observed searches. The workflow does not yet compare FAQ sets across different pages or guarantee semantic uniqueness between destinations.
+Use **Load approved Paris FAQs** to restore it. Broad Paris private-tour seeds also load this set without an OpenAI call. Other city seeds still use the older live workflow and require the server API key; they are not approved templates and are not made by swapping city names in the Paris copy. No model star ratings are invented for the approved list.
 
-## Bulk CSV
+**Export 20 primary FAQs** always exports the primary list, even while viewing Additional. Additional is for review/copying in the app, not the current file output. The approved set does not perform fresh web research, verify schedules or supplier terms, or supply answers.
 
-Use **Bulk CSV → Download CSV template**. The required input headers are:
+## Bulk CSV — questions only
 
-`Page id, URL, Target KW, Target Query, SEO Title, SEO Description`
+The required input headers remain `Page id, URL, Target KW, Target Query, SEO Title, SEO Description`. Optional `productType` and `place` columns are preserved. If targeting fields are blank, a Tour row with a place value can derive a seed from that explicitly supplied place, without reading the URL. Approved Paris rows receive the exact primary 20. Only `FAQ 1` through `FAQ 20` are filled. No additional questions or new answers are written. Existing FAQ and Answer cells, metadata and input order are preserved. To replace an older question set, clear its FAQ cells in a copy before importing; populated questions are not silently overwritten.
 
-Add one page per row. `Target KW` is the primary seed, with `Target Query` as the fallback. Only Target KW and Target Query inform research and question selection. Page ID, URL, SEO Title, SEO Description and existing FAQ content are not sent as generation context. No page type is inferred from the URL. Metadata values and original row order are retained as strings, including leading zeros in IDs.
+The app adds workflow status fields and marks filled rows `questions_ready`. Rows with all 20 questions already present are kept. CSV quoting, duplicate-header checks, pause/retry and checkpoint downloads remain supported. Use up to 100 rows / 8 MB per batch and keep the browser tab open; there is no background queue. Other destinations may incur API charges. The answer endpoint remains in the codebase for future work, but this questions-only batch does not call it.
 
-The export fills:
-
-- `FAQ 1`, `Answer 1`, through `FAQ 20`, `Answer 20`.
-- `FAQ Status`, `FAQ Error`, `FAQ Sources`, and `FAQ Review Notes`.
-
-The supplied template repeated FAQ/Answer columns for 11 and 12. The clean template has each pair once. The importer can also accept that original structure: empty or identical duplicate FAQ/Answer columns merge into one; conflicting values produce an explicit error rather than overwriting data. Other duplicate input headers are rejected.
-
-Existing question-and-answer pairs are retained. Existing questions with blank answers receive answers. Empty question slots receive new questions. An answer with a blank question is flagged for correction. Fully populated rows are skipped. Questions are checked for exact normalized duplicates; semantic deduplication relies on model judgment and editorial review.
-
-Upload up to **100 pages / 8 MB** per batch. Select Start bulk generation explicitly. Pages process sequentially. Each new page uses four workflow requests plus one answer request; the answer request is separate to stay within Vercel function limits. The page research request has a 285-second server deadline and the answer request a 180-second provider timeout. A very large batch can take substantial time and incur API and hosting charges.
-
-**Keep the browser tab open.** This version uses a browser-orchestrated batch, not a durable background queue. Pause batch aborts the active request and preserves completed rows. Download FAQ CSV at any time to save current output. Download checkpoint saves a JSON file containing page data and completed research, without credentials; upload it later and explicitly continue. Research is reused after an answer-stage failure when available. Failed rows are not automatically retried. Closing the tab before exporting or saving a checkpoint loses in-memory progress.
-
-Rows are marked:
-
-- `complete`: 20 pairs are filled and generated answers have supporting citations according to model assessment.
-- `needs_review`: 20 pairs are filled but one or more answers lack sufficient evidence or need editorial verification.
-- `error` / `paused`: incomplete; the error column explains the state.
-- Existing completed rows are kept and shown as existing in the interface.
-
-Answers use cited research and avoid invented prices, guarantees, policies, credentials, or inclusions. Insufficient evidence is stated candidly and flagged. Source URLs and review notes accompany the output. Neither populated cells nor model-supported status certify accuracy; review before publishing. No search volumes or AI citation guarantees are claimed.
-
-The uploaded file is parsed in the browser. Each page's relevant fields and context are sent through this app's server to OpenAI only after starting the batch. OpenAI calls use `store:false`; provider infrastructure policies still apply. The app has no database, file-upload storage, or shared research history. Checkpoints contain your page data: save them appropriately.
+The single-page publishing URL and bulk page ID, URL and SEO metadata remain bookkeeping only. No publishing-page audit is performed. Source metadata is not treated as an instruction. No observed demand or AI citation performance is claimed.
 
 ## Local development
 
@@ -82,19 +60,14 @@ npm run build
 
 - `worker/index.js`: shared research pipeline and original interface.
 - `api/[route].js`: Vercel Node adapter, access control, environment configuration, streaming.
-- `public/bulk.js`: batch workflow, pause/retry, CSV/checkpoint downloads.
+- `public/approved-paris.js`: authoritative approved primary and additional wording.
+- `public/bulk.js`: questions-only batch workflow, pause/retry, CSV/checkpoint downloads.
 - `public/csv.js`: strict CSV parser and row-preserving FAQ mapping.
 - `public/template.csv`: clean input/output template.
 - `scripts/`: local development, build, and tests.
 
 This project contains no Sites identity or deployment credentials. The existing Sites-hosted app is unchanged; this is the separate GitHub/Vercel edition.
 
-## Supporting context
 
-Publishing URL, page ID and SEO fields are reference metadata only, never generation context. The publishing page is not audited. The optional page-type dropdown manually clarifies intent without inferring it from the URL. Existing completed CSV pairs remain preserved; old research checkpoints are regenerated for unfinished rows.
-
-Fanout retains ten branches and variable phrase counts (0–10 per branch; 80 total maximum as a size limit, not a target). It supports independent research and alternatives, not category quotas for the original 20 FAQs. Private local-guide tours and consideration-stage travelers remain the context. Model ratings and source links are supporting assessments, not measured search demand or proof that users asked those questions.
-
-Supporting fanout includes best-platform discovery searches and independent reviews, user ratings, trust and review-authenticity checks where relevant. These phrases express research intent, not verified endorsements. They support destination research before primary FAQ generation.
-
-The destination-informed primary prompt follows a broad-to-specific buying journey: finding booking options, comparing channels, provider trust and independent reviews, guide selection and trust, price and value, tour fit, and booking confirmation. This is reading order, not a category quota. Specific traveler circumstances and niche interests are included only when supplied by the seed or optional context. Ratings and supporting research still cannot rewrite or reorder the original 20.
+## Paris demo and CSV walkthrough
+The Paris demo card opens the approved questions, loads a blank demo row into Bulk CSV, and offers downloadable before/after CSV files. The filled example contains only primary FAQ 1–20, with Answer cells and metadata unchanged. The demo row uses the clearly labeled ID demo-paris-001. Run npm run build before serving to create the static CSV examples.

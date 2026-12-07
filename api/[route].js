@@ -7,7 +7,7 @@ export default async function handler(req,res){
  if(path==='/api/config')return send(200,{configured:!!env.OPENAI_API_KEY});
  if(!['/api/research','/api/answers'].includes(path))return send(404,{error:'Not found.'});
  if(req.method!=='POST')return send(405,{error:'Use POST.'});
- if(!env.OPENAI_API_KEY)return send(503,{error:'Set OPENAI_API_KEY in the server environment.'});
+ if(path==='/api/answers'&&!env.OPENAI_API_KEY)return send(503,{error:'Set OPENAI_API_KEY in the server environment.'});
  const origin=(req.headers['x-forwarded-proto']==='http'?'http':'https')+'://'+req.headers.host;
  const local=!env.VERCEL&&/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||'');
  const url=(local?'http://'+req.headers.host:origin)+req.url;
